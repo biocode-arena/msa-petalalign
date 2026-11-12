@@ -22,13 +22,12 @@ Rank 19 of 26 in the msa Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How PetalAlign works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-The C++ executable reads FASTA, removes existing gap characters and represents profile columns as residue counts.
-It builds a UPGMA guide tree from fractional shared 3-mer counts and aligns every sequence pair to store residue correspondences.
-Progressive profile merges use three-state dynamic programming with BLOSUM62 substitution scores, row-scaled affine gap penalties, free terminal gaps and bonuses for direct correspondences and paths through an evenly spaced subset of third sequences.
-By default, up to three refinement passes split the alignment along tree edges, remove all-gap columns and realign the profiles without triangle bonuses.
-A candidate replaces the alignment only when the full-alignment objective improves; this objective combines substitution scores, per-row internal gap penalties and direct-library bonuses.
-The 240-second check measures time since startup between refinement attempts, so it is not a hard runtime limit.
-Output is aligned FASTA with parsed headers and input sequence order.
+- Remove existing gap characters from FASTA input
+- Build a UPGMA guide tree from fractional shared 3-mer counts
+- Align every sequence pair to store residue correspondences
+- Merge profiles with three-state dynamic programming, BLOSUM62, affine gaps and correspondence bonuses
+- Accept only objective gains in up to three default tree-edge refinement passes without bonuses via third sequences
+- Write aligned FASTA with parsed headers and input sequence order
 
 ## Design compared with established tools
 

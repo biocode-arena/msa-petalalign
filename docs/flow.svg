@@ -39,8 +39,8 @@
 <rect x="16" y="341" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="360.96" font-size="11" fill="#56657a" font-weight="600">Pairwise distance · If N&gt;1</text>
 <text x="28" y="383.04" font-size="14" fill="#202c3a" font-weight="600">Measure triplet distances</text>
-<text x="28" y="403.32" font-size="12" fill="#56657a">Distance = 1 minus shared triplet counts / smaller valid count; use 1 if</text>
-<text x="28" y="418.32" font-size="12" fill="#56657a">that count is zero.</text>
+<text x="28" y="403.32" font-size="12" fill="#56657a">Distance = 1 minus shared triplet counts / smaller valid triplet count;</text>
+<text x="28" y="418.32" font-size="12" fill="#56657a">use 1 if that count is zero.</text>
 </g>
 <g data-stage="tree">
 <rect x="16" y="454" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
@@ -61,7 +61,7 @@
 <text x="28" y="723.96" font-size="11" fill="#56657a" font-weight="600">Residue scoring · If N&gt;1</text>
 <text x="28" y="746.04" font-size="14" fill="#202c3a" font-weight="600">Score profile columns</text>
 <text x="28" y="766.32" font-size="12" fill="#56657a">Sum BLOSUM62 across raw residue counts; scale gap costs by the</text>
-<text x="28" y="781.32" font-size="12" fill="#56657a">gapped profile row count.</text>
+<text x="28" y="781.32" font-size="12" fill="#56657a">number of rows in the gapped profile.</text>
 </g>
 <g data-stage="merge">
 <rect x="16" y="817" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>

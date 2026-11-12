@@ -157,7 +157,7 @@
     {
       "id": "distance",
       "title": "Measure triplet distances",
-      "detail": "Distance = 1 minus shared triplet counts / smaller valid count; use 1 if that count is zero.",
+      "detail": "Distance = 1 minus shared triplet counts / smaller valid triplet count; use 1 if that count is zero.",
       "methods": [
         "pairwise_distance/word_matching/kmer_fraction"
       ],
@@ -324,7 +324,7 @@
     {
       "id": "score",
       "title": "Score profile columns",
-      "detail": "Sum BLOSUM62 across raw residue counts; scale gap costs by the gapped profile row count.",
+      "detail": "Sum BLOSUM62 across raw residue counts; scale gap costs by the number of rows in the gapped profile.",
       "methods": [
         "residue_scoring/profile_scores/sum_of_pairs_profile"
       ],
