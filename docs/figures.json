@@ -1,0 +1,22 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 8,
+  "flow_stage_titles": [
+    "Read protein sequences",
+    "Align every sequence pair",
+    "Measure triplet distances",
+    "Build an average-linkage tree",
+    "Add residue-link support",
+    "Score profile columns",
+    "Merge child alignments",
+    "Refine tree bipartitions"
+  ],
+  "tool": "PetalAlign",
+  "category": "msa",
+  "ontology_task": "msa",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 29,
+  "tool_method_count": 9,
+  "ontology_outside_count": 0,
+  "ontology_alt": "PetalAlign ranks 19 of 26 in msa (Combined 36.4, SOTA baseline 51.4). It uses 9 ontology methods; 0 are outside the reference library."
+}

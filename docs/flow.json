@@ -1,0 +1,610 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "PetalAlign",
+  "category": "msa",
+  "source": {
+    "files": [
+      "build.sh",
+      "msa.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "sequences",
+      "label": "Proteins",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "read",
+      "title": "Read protein sequences",
+      "detail": "Read N sequences and strip gap marks, spaces and tabs; write directly when N<2.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "sequences"
+      ],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            678,
+            678
+          ],
+          "snippet": "if (!read_fasta(argv[1], seqs)) {"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            116,
+            116
+          ],
+          "snippet": "if (c == ' ' || c == '\\t' || is_gap_char(c)) continue;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            684,
+            684
+          ],
+          "snippet": "std::ofstream out(argv[2]);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            688,
+            688
+          ],
+          "snippet": "write_fasta(argv[2], seqs, {seqs[0].res});"
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "title": "Align every sequence pair",
+      "detail": "Gotoh DP with BLOSUM62, gap open -12, extension -1 and free ends; store residue links.",
+      "methods": [
+        "gap_model/gap_costs/affine_gap_penalty",
+        "gap_model/gap_costs/terminal_gap_discount",
+        "alignment_algorithm/dynamic_programming/global_dp"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            693,
+            693
+          ],
+          "snippet": "if (gLambda != 0.0) pairwise_library(seqs, threads);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            532,
+            532
+          ],
+          "snippet": "vector<char> ops = align_profiles(a.size(), one_hot(a), 1.0, b.size(),"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            537,
+            537
+          ],
+          "snippet": "pxy[ia] = (int)ib;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            548,
+            548
+          ],
+          "snippet": "gPartner[x * N + y] = std::move(pxy);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            60,
+            60
+          ],
+          "snippet": "double gOpen = -12.0;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            61,
+            61
+          ],
+          "snippet": "double gExt = -1.0;  "
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            309,
+            309
+          ],
+          "snippet": "double a = M[p] + openB, b = X[p] + extB, c = Y[p] + openB;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            355,
+            355
+          ],
+          "snippet": "for (size_t i = 0; i < m; ++i) consider(i, n);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            354,
+            354
+          ],
+          "snippet": "for (size_t j = 0; j < n; ++j) consider(m, j);"
+        }
+      ]
+    },
+    {
+      "id": "distance",
+      "title": "Measure triplet distances",
+      "detail": "Distance = 1 minus shared triplet counts / smaller valid count; use 1 if that count is zero.",
+      "methods": [
+        "pairwise_distance/word_matching/kmer_fraction"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            694,
+            694
+          ],
+          "snippet": "vector<vector<double>> D = kmer_distances(seqs, 3);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            504,
+            504
+          ],
+          "snippet": "for (size_t k = 0; k < KS; ++k) shared += std::min(cnt[x][k], cnt[y][k]);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            505,
+            505
+          ],
+          "snippet": "double denom = (double)std::min(total[x], total[y]);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            506,
+            506
+          ],
+          "snippet": "double d = denom > 0 ? 1.0 - shared / denom : 1.0;"
+        }
+      ]
+    },
+    {
+      "id": "tree",
+      "title": "Build an average-linkage tree",
+      "detail": "Join the closest clusters by UPGMA; weight updated distances by their sequence counts.",
+      "methods": [
+        "guide_tree/agglomerative_clustering/upgma"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            697,
+            697
+          ],
+          "snippet": "Tree T = upgma(D);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            584,
+            584
+          ],
+          "snippet": "if (D[a][b] < best) {"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            599,
+            599
+          ],
+          "snippet": "double d = (size[ba] * D[ba][c] + size[bb] * D[bb][c]) /"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            603,
+            603
+          ],
+          "snippet": "size[ba] += size[bb];"
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "Add residue-link support",
+      "detail": "Add 2 per direct link and 1 per two-link path; sample third sequences at stride max(1,floor(N/30)).",
+      "methods": [
+        "residue_scoring/consistency_scores/consistency_transformation"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            698,
+            698
+          ],
+          "snippet": "gUseTri = true;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            64,
+            64
+          ],
+          "snippet": "double gLambda = 2.0;  "
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            70,
+            70
+          ],
+          "snippet": "double gMu = 0.5;      "
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            418,
+            418
+          ],
+          "snippet": "size_t step = std::max<size_t>(1, gN / (size_t)gTriZ);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            428,
+            428
+          ],
+          "snippet": "if (sb >= 0) bonus[(size_t)colsA[a][ra] * n + colsB[b][sb]] += 1.0;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            432,
+            432
+          ],
+          "snippet": "if ((int)z == A.ids[a] || (int)z == B.ids[b]) continue;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            436,
+            436
+          ],
+          "snippet": "if (s2 >= 0) bonus[(size_t)colsA[a][ra] * n + colsB[b][s2]] += gMu;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            298,
+            298
+          ],
+          "snippet": "if (bonus) e += gLambda * (*bonus)[(i - 1) * n + (j - 1)];"
+        }
+      ]
+    },
+    {
+      "id": "score",
+      "title": "Score profile columns",
+      "detail": "Sum BLOSUM62 across raw residue counts; scale gap costs by the gapped profile row count.",
+      "methods": [
+        "residue_scoring/profile_scores/sum_of_pairs_profile"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            233,
+            233
+          ],
+          "snippet": "if (r[c] != '-') cnt[c * NSYM + gCode[(unsigned char)r[c]]] += 1.0;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            254,
+            254
+          ],
+          "snippet": "for (int a = 0; a < NSYM; ++a) s += cntA[i * NSYM + a] * S[a][b];"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            297,
+            297
+          ],
+          "snippet": "for (int q = nzStart[j - 1]; q < nzStart[j]; ++q) e += pa[nzSym[q]] * nzCnt[q];"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            269,
+            269
+          ],
+          "snippet": "const double fA = std::pow((double)nA, gAlpha), fB = std::pow((double)nB, gAlpha);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            270,
+            270
+          ],
+          "snippet": "const double openA = fA * gOpen, extA = fA * gExt;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            271,
+            271
+          ],
+          "snippet": "const double openB = fB * gOpen, extB = fB * gExt;"
+        }
+      ]
+    },
+    {
+      "id": "merge",
+      "title": "Merge child alignments",
+      "detail": "Trace back the profile DP and insert gaps across rows; merge children before parents.",
+      "methods": [
+        "assembly_strategy/guide_tree_guided/progressive_profile_merging"
+      ],
+      "condition": "If N>1",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            441,
+            441
+          ],
+          "snippet": "vector<char> ops = align_profiles(m, cntA, (double)A.rows.size(), n, cntB,"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            454,
+            454
+          ],
+          "snippet": "s.push_back(r[ia++]);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            456,
+            456
+          ],
+          "snippet": "s.push_back('-');"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            711,
+            711
+          ],
+          "snippet": "for (size_t v = N; v < 2 * N - 1; ++v) {"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            712,
+            712
+          ],
+          "snippet": "aln[v] = merge_alns(aln[T.left[v]], aln[T.right[v]]);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            719,
+            719
+          ],
+          "snippet": "for (size_t k = 0; k < fin.ids.size(); ++k) rows[fin.ids[k]] = fin.rows[k];"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            726,
+            726
+          ],
+          "snippet": "write_fasta(argv[2], seqs, rows);"
+        }
+      ]
+    },
+    {
+      "id": "refine",
+      "title": "Refine tree bipartitions",
+      "detail": "Realign tree splits; accept sum-of-pairs + 2×direct-link gains >1e-6; write FASTA. No two-link bonus.",
+      "methods": [
+        "iterative_refinement/sequence_set_realignment/bipartition_realignment"
+      ],
+      "condition": "If N>2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "msa.cpp",
+          "lines": [
+            723,
+            723
+          ],
+          "snippet": "if (N >= 3 && rounds > 0) refine(rows, T, N, rounds, t0);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            722,
+            722
+          ],
+          "snippet": "gUseTri = std::getenv(\"MSA_REFTRI\") != nullptr;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            626,
+            626
+          ],
+          "snippet": "for (int id : T.leaves[v]) in[id] = 1;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            637,
+            637
+          ],
+          "snippet": "compact(A.rows);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            638,
+            638
+          ],
+          "snippet": "compact(B.rows);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            639,
+            639
+          ],
+          "snippet": "Aln C = merge_alns(A, B);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            224,
+            224
+          ],
+          "snippet": "if (gLambda != 0.0 && !gPartner.empty()) v += gLambda * library_score(rows);"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            643,
+            643
+          ],
+          "snippet": "if (sc > cur + 1e-6) {"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            624,
+            624
+          ],
+          "snippet": "if (el > gBudget) return;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            649,
+            649
+          ],
+          "snippet": "if (!improved) break;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            674,
+            674
+          ],
+          "snippet": "int rounds = 3;"
+        },
+        {
+          "file": "msa.cpp",
+          "lines": [
+            726,
+            726
+          ],
+          "snippet": "write_fasta(argv[2], seqs, rows);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "read"
+    ],
+    [
+      "library"
+    ],
+    [
+      "distance"
+    ],
+    [
+      "tree"
+    ],
+    [
+      "support"
+    ],
+    [
+      "score"
+    ],
+    [
+      "merge"
+    ],
+    [
+      "refine"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 4,
+      "last_row": 6,
+      "label": "Repeat for N−1 guide-tree merges"
+    },
+    {
+      "first_row": 7,
+      "last_row": 7,
+      "label": "≤3 rounds; no round gain or >240 s"
+    }
+  ],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "alignment",
+      "label": "Alignment",
+      "format": "aligned FASTA"
+    }
+  ]
+}
